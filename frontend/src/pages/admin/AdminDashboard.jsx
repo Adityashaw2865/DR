@@ -1,3 +1,6 @@
+import { useState, useEffect } from 'react'
+import { api } from '../../utils/api.js'
+
 const StatCard = ({ icon, label, value, sub, color }) => (
   <div style={{ background: '#fff', borderRadius: 16, padding: '22px 24px', border: '1px solid #E2E8F0', boxShadow: '0 2px 12px rgba(0,0,0,.05)' }}>
     <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'flex-start' }}>
@@ -11,28 +14,67 @@ const StatCard = ({ icon, label, value, sub, color }) => (
   </div>
 )
 
-export default function AdminDashboard({ setActivePage }) {
-  const recentAppointments = [
-    { name: 'Priya Sharma',   service: 'General Consultation', date: '20 Mar 2025', time: '10:00 AM', status: 'Confirmed' },
-    { name: 'Rahul Bose',     service: 'Preventive Check-Up',  date: '20 Mar 2025', time: '11:30 AM', status: 'Pending' },
-    { name: 'Ananya Dutta',   service: 'Chronic Disease Mgmt', date: '21 Mar 2025', time: '9:00 AM',  status: 'Confirmed' },
-    { name: 'Mohan Roy',      service: 'Acute Illness',        date: '21 Mar 2025', time: '2:30 PM',  status: 'Pending' },
-    { name: 'Sneha Ghosh',    service: 'Health Screening',     date: '22 Mar 2025', time: '3:00 PM',  status: 'Cancelled' },
-  ]
+const STATUS_COLOR = { Confirmed: '#059669', Pending: '#D97706', Cancelled: '#DC2626', Completed: '#7C3AED' }
+const STATUS_BG    = { Confirmed: '#ECFDF5', Pending: '#FFFBEB', Cancelled: '#FEF2F2', Completed: '#F5F3FF' }
+const toTitle = s => s ? s[0].toUpperCase() + s.slice(1) : s
 
-  const STATUS_COLOR = { Confirmed: '#059669', Pending: '#D97706', Cancelled: '#DC2626' }
-  const STATUS_BG    = { Confirmed: '#ECFDF5', Pending: '#FFFBEB', Cancelled: '#FEF2F2' }
+export default function AdminDashboard({ setActivePage }) {
+  const [appointments, setAppointments] = useState([])
+  const [blogPosts, setBlogPosts]       = useState([])
+  const [contacts, setContacts]         = useState([])
+  const [loading, setLoading]           = useState(true)
+  const [error, setError]               = useState('')
+
+  useEffect(() => {
+    (async () => {
+      try {
+        const [appts, blogs, msgs] = await Promise.all([
+          api.get('/appointments'),
+          api.get('/blog/admin/all'),
+          api.get('/contacts'),
+        ])
+        setAppointments(appts)
+        setBlogPosts(blogs)
+        setContacts(msgs)
+      } catch (err) {
+        setError(err.message || 'Failed to load dashboard data')
+      } finally {
+        setLoading(false)
+      }
+    })()
+  }, [])
+
+  if (loading) return <div style={{ padding: 40, textAlign: 'center', color: '#64748B' }}>Loading dashboard…</div>
+
+  const totalAppointments = appointments.length
+  const pending    = appointments.filter(a => a.status === 'pending').length
+  const confirmed  = appointments.filter(a => a.status === 'confirmed').length
+  const draftBlogs = blogPosts.filter(b => !b.published).length
+  const unreadMsgs = contacts.filter(c => !c.read).length
+
+  // Unique patients by email
+  const uniquePatients = new Set(appointments.map(a => a.email)).size
+
+  const recentAppointments = [...appointments]
+    .sort((a, b) => new Date(b.createdAt) - new Date(a.createdAt))
+    .slice(0, 5)
 
   return (
     <div>
+      {error && (
+        <div style={{ background:'#FEF2F2', border:'1px solid #FECACA', borderRadius:10, padding:'10px 14px', fontSize:13, color:'#DC2626', marginBottom:16, fontWeight:600 }}>
+          ⚠️ {error}
+        </div>
+      )}
+
       {/* Stats */}
       <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit,minmax(200px,1fr))', gap: 20, marginBottom: 32 }}>
-        <StatCard icon="📅" label="Total Appointments" value="128"  sub="↑ 12 this week" />
-        <StatCard icon="⏳" label="Pending"            value="14"   sub="Needs review" color="#D97706" />
-        <StatCard icon="✅" label="Confirmed"          value="98"   sub="This month" />
-        <StatCard icon="👥" label="Total Patients"     value="5,240" sub="↑ 48 this month" />
-        <StatCard icon="📝" label="Blog Posts"         value="12"   sub="3 drafts" color="#7C3AED" />
-        <StatCard icon="✉️"  label="New Messages"       value="7"    sub="Unread" color="#D97706" />
+        <StatCard icon="📅" label="Total Appointments" value={totalAppointments} sub="All time" />
+        <StatCard icon="⏳" label="Pending"            value={pending}   sub="Needs review" color="#D97706" />
+        <StatCard icon="✅" label="Confirmed"          value={confirmed} sub="Upcoming" />
+        <StatCard icon="👥" label="Unique Patients"    value={uniquePatients} sub="By email" />
+        <StatCard icon="📝" label="Blog Posts"         value={blogPosts.length} sub={`${draftBlogs} drafts`} color="#7C3AED" />
+        <StatCard icon="✉️" label="New Messages"       value={unreadMsgs} sub="Unread" color="#D97706" />
       </div>
 
       {/* Recent Appointments */}
@@ -51,19 +93,22 @@ export default function AdminDashboard({ setActivePage }) {
               </tr>
             </thead>
             <tbody>
-              {recentAppointments.map((a, i) => (
-                <tr key={i} style={{ borderBottom: '1px solid #F1F5F9' }}
+              {recentAppointments.map((a) => (
+                <tr key={a._id} style={{ borderBottom: '1px solid #F1F5F9' }}
                   onMouseEnter={e => e.currentTarget.style.background = '#F8FAFC'}
                   onMouseLeave={e => e.currentTarget.style.background = 'transparent'}>
                   <td style={{ padding: '14px 20px', fontWeight: 700, color: '#0B1120' }}>{a.name}</td>
                   <td style={{ padding: '14px 20px', color: '#64748B' }}>{a.service}</td>
-                  <td style={{ padding: '14px 20px', color: '#64748B' }}>{a.date}</td>
-                  <td style={{ padding: '14px 20px', color: '#64748B' }}>{a.time}</td>
+                  <td style={{ padding: '14px 20px', color: '#64748B' }}>{a.preferredDate}</td>
+                  <td style={{ padding: '14px 20px', color: '#64748B' }}>{a.preferredTime}</td>
                   <td style={{ padding: '14px 20px' }}>
-                    <span style={{ background: STATUS_BG[a.status], color: STATUS_COLOR[a.status], padding: '4px 12px', borderRadius: 99, fontSize: 12, fontWeight: 700 }}>{a.status}</span>
+                    <span style={{ background: STATUS_BG[toTitle(a.status)], color: STATUS_COLOR[toTitle(a.status)], padding: '4px 12px', borderRadius: 99, fontSize: 12, fontWeight: 700 }}>{toTitle(a.status)}</span>
                   </td>
                 </tr>
               ))}
+              {recentAppointments.length === 0 && (
+                <tr><td colSpan={5} style={{ padding: '32px', textAlign: 'center', color: '#64748B' }}>No appointments yet.</td></tr>
+              )}
             </tbody>
           </table>
         </div>
