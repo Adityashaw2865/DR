@@ -1,8 +1,11 @@
-
 // ─── Central API helper ─────────────────────────────────────────────────────
 // All backend calls go through here. Reads the JWT token (if any) from
 // localStorage and attaches it as a Bearer token automatically.
-const API_BASE = import.meta.env.VITE_API_URL || 'http://localhost:5000/api'
+//
+// VITE_API_URL env var overrides this (e.g. for local dev pointing at
+// localhost:5000). If it's not set, falls back to the deployed Render
+// backend so production works without needing to configure env vars.
+const API_BASE = import.meta.env.VITE_API_URL || 'https://dr-clinic-backend.onrender.com/api'
 
 const TOKEN_KEY = 'drsubhoneel_admin_token'
 
