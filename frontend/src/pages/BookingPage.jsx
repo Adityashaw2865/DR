@@ -1,5 +1,5 @@
-import { useState } from 'react'
-import { C, SERVICES, TIME_SLOTS } from '../constants.js'
+import { useState, useEffect } from 'react'
+import { C, TIME_SLOTS } from '../constants.js'
 import { PageHeader } from '../components/UI.jsx'
 import { api } from '../utils/api.js'
 
@@ -11,6 +11,23 @@ export default function BookingPage({ navigate }) {
   const [submitting, setSubmitting] = useState(false)
   const [error, setError]       = useState('')
   const [form, setForm]         = useState({ service:'', date:'', time:'', name:'', age:'', phone:'', email:'', symptoms:'' })
+
+  const [services, setServices]           = useState([])
+  const [servicesLoading, setServicesLoading] = useState(true)
+  const [servicesError, setServicesError]  = useState('')
+
+  useEffect(() => {
+    (async () => {
+      try {
+        const rows = await api.get('/services')
+        setServices(rows)
+      } catch (err) {
+        setServicesError(err.message || 'Failed to load services')
+      } finally {
+        setServicesLoading(false)
+      }
+    })()
+  }, [])
 
   const set = (k, v) => setForm(f => ({ ...f, [k]: v }))
 
@@ -85,15 +102,24 @@ export default function BookingPage({ navigate }) {
           {step === 1 && (
             <div>
               <h3 style={{ fontFamily:"'Cormorant Garamond',serif", fontSize:22, fontWeight:700, color:C.dark, marginBottom:18 }}>Select a Service</h3>
+
+              {servicesLoading && <p style={{ color:C.gray, fontSize:14 }}>Loading services…</p>}
+              {servicesError && !servicesLoading && <p style={{ color:'#DC2626', fontSize:14 }}>{servicesError}</p>}
+              {!servicesLoading && !servicesError && services.length === 0 && (
+                <p style={{ color:C.gray, fontSize:14 }}>No services available right now. Please check back soon.</p>
+              )}
+
               <div style={{ display:'grid', gap:10 }}>
-                {SERVICES.map(s => (
-                  <div key={s.title} onClick={() => set('service', s.title)} style={{ display:'flex', alignItems:'center', gap:13, padding:'14px 16px', borderRadius:12, border:`2px solid ${form.service === s.title ? C.emeraldMed : C.border}`, background: form.service === s.title ? C.emeraldPale : '#fff', cursor:'pointer', transition:'all .2s' }}>
-                    <div style={{ fontSize:20, flexShrink:0 }}>{s.icon}</div>
+                {services.map(s => (
+                  <div key={s._id} onClick={() => set('service', s.name)} style={{ display:'flex', alignItems:'center', gap:13, padding:'14px 16px', borderRadius:12, border:`2px solid ${form.service === s.name ? C.emeraldMed : C.border}`, background: form.service === s.name ? C.emeraldPale : '#fff', cursor:'pointer', transition:'all .2s' }}>
+                    <div style={{ fontSize:20, flexShrink:0 }}>{s.icon || '🩺'}</div>
                     <div style={{ flex:1 }}>
-                      <div style={{ fontWeight:700, color:C.dark, fontSize:14 }}>{s.title}</div>
-                      <div style={{ fontSize:12, color:C.gray, marginTop:2 }}>{s.desc.slice(0,58)}…</div>
+                      <div style={{ fontWeight:700, color:C.dark, fontSize:14 }}>{s.name}</div>
+                      {s.description && (
+                        <div style={{ fontSize:12, color:C.gray, marginTop:2 }}>{s.description.slice(0,58)}…</div>
+                      )}
                     </div>
-                    {form.service === s.title && <div style={{ color:C.emeraldMed, fontSize:18, flexShrink:0 }}>✓</div>}
+                    {form.service === s.name && <div style={{ color:C.emeraldMed, fontSize:18, flexShrink:0 }}>✓</div>}
                   </div>
                 ))}
               </div>
