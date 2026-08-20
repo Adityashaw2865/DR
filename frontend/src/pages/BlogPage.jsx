@@ -12,6 +12,7 @@ function fromApi(p) {
     id: p._id,
     title: p.title,
     excerpt: p.excerpt,
+    content: p.content,
     tag: (p.tags && p.tags[0]) || 'General',
     date: (p.createdAt || '').slice(0, 10),
     readTime: `${Math.max(1, Math.round(words / 200))} min read`,
@@ -24,6 +25,7 @@ export default function BlogPage() {
   const [loading, setLoading]     = useState(true)
   const [error, setError]         = useState('')
   const [activeTag, setActiveTag] = useState('All')
+  const [openPost, setOpenPost]   = useState(null)
 
   useEffect(() => {
     (async () => {
@@ -39,6 +41,22 @@ export default function BlogPage() {
   }, [])
 
   const filtered = activeTag === 'All' ? posts : posts.filter(p => p.tag === activeTag)
+
+  // ── Single Post View ──
+  if (openPost) return (
+    <div>
+      <PageHeader tag={openPost.tag} title={openPost.title} subtitle={`${openPost.date} · ${openPost.readTime}`} />
+      <div style={{ maxWidth:760, margin:'0 auto', padding:'56px 24px 80px' }}>
+        <button onClick={() => setOpenPost(null)} style={{ background:'#fff', border:`1.5px solid ${C.border}`, borderRadius:10, padding:'8px 16px', cursor:'pointer', fontSize:13, fontWeight:700, color:C.charcoal, marginBottom:28, fontFamily:"'Nunito',sans-serif" }}>
+          ← Back to all posts
+        </button>
+        <div style={{ height:200, borderRadius:20, background:`linear-gradient(135deg,${C.emeraldPale},${C.emeraldLight})`, display:'flex', alignItems:'center', justifyContent:'center', fontSize:80, marginBottom:32 }}>
+          {openPost.img}
+        </div>
+        <p style={{ fontSize:16, color:C.charcoal, lineHeight:1.9, whiteSpace:'pre-line' }}>{openPost.content}</p>
+      </div>
+    </div>
+  )
 
   return (
     <div>
@@ -75,7 +93,7 @@ export default function BlogPage() {
         {/* Post Grid */}
         <div style={{ display:'grid', gridTemplateColumns:'repeat(auto-fill,minmax(290px,1fr))', gap:22 }}>
           {filtered.map(post => (
-            <div key={post.id} className="card" style={{ overflow:'hidden', cursor:'pointer' }}>
+            <div key={post.id} className="card" style={{ overflow:'hidden', cursor:'pointer' }} onClick={() => setOpenPost(post)}>
               <div style={{ height:150, background:`linear-gradient(135deg,${C.emeraldPale},${C.emeraldLight})`, display:'flex', alignItems:'center', justifyContent:'center', fontSize:58 }}>{post.img}</div>
               <div style={{ padding:22 }}>
                 <div style={{ display:'flex', justifyContent:'space-between', marginBottom:10 }}>
