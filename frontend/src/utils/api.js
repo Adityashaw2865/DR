@@ -1,8 +1,7 @@
 // ─── Central API helper ─────────────────────────────────────────────────────
 // All backend calls go through here. Reads the JWT token (if any) from
 // localStorage and attaches it as a Bearer token automatically.
-
-const API_BASE = import.meta.env.VITE_API_URL || 'http://localhost:5001/api'
+const API_BASE = import.meta.env.VITE_API_URL || 'http://localhost:5000/api'
 
 const TOKEN_KEY = 'drsubhoneel_admin_token'
 
