@@ -38,6 +38,21 @@ export default function App() {
     }
   }, [])
 
+  // Fired by api.js when a request comes back 401 (expired/invalid JWT).
+  // Local session record is stale at that point, so drop it and bounce
+  // the admin back to the login screen instead of leaving them stuck on
+  // a page full of silently-failed requests.
+  useEffect(() => {
+    const onExpired = () => {
+      endSession()
+      setAdminAuth(false)
+      setIsAdmin(true)
+      setAdminPage('dashboard')
+    }
+    window.addEventListener('auth:expired', onExpired)
+    return () => window.removeEventListener('auth:expired', onExpired)
+  }, [])
+
   const navigate = (p) => {
     if (p === 'admin') { setIsAdmin(true); return }
     setPage(p)
