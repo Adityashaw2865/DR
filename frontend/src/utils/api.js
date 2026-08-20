@@ -45,6 +45,15 @@ async function request(path, options = {}) {
     const message = (data && data.message) || `Request failed with status ${res.status}`
     const err = new Error(message)
     err.status = res.status
+
+    // Session expired/invalid — clear it and let the app know so it can
+    // kick the admin back to the login screen instead of showing silent
+    // failures on every subsequent request.
+    if (res.status === 401 && token) {
+      clearToken()
+      window.dispatchEvent(new CustomEvent('auth:expired'))
+    }
+
     throw err
   }
 
