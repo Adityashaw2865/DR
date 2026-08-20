@@ -1,7 +1,16 @@
+
 // NOTE: constants.js is at src/constants.js  →  one level up from src/components/
-import { C, SERVICES } from '../constants.js'
+import { useState, useEffect } from 'react'
+import { C } from '../constants.js'
+import { api } from '../utils/api.js'
 
 export default function Footer({ navigate }) {
+  const [services, setServices] = useState([])
+
+  useEffect(() => {
+    api.get('/services').then(setServices).catch(() => {})
+  }, [])
+
   const hoverGreen = (e) => { e.currentTarget.style.color = C.emeraldBright }
   const hoverReset = (e) => { e.currentTarget.style.color = 'rgba(255,255,255,.75)' }
 
@@ -51,12 +60,15 @@ export default function Footer({ navigate }) {
           {/* Services */}
           <div>
             <div style={{ fontFamily:"'Cormorant Garamond',serif", fontSize:18, fontWeight:700, color:'#fff', marginBottom:16 }}>Our Services</div>
-            {SERVICES.slice(0,5).map(s => (
-              <div key={s.title} style={{ fontSize:14, marginBottom:10, cursor:'pointer', transition:'color .2s' }}
+            {services.slice(0,5).map(s => (
+              <div key={s._id} onClick={() => navigate('services')} style={{ fontSize:14, marginBottom:10, cursor:'pointer', transition:'color .2s' }}
                 onMouseEnter={hoverGreen} onMouseLeave={hoverReset}>
-                → {s.title}
+                → {s.name}
               </div>
             ))}
+            {services.length === 0 && (
+              <div style={{ fontSize:13, color:'rgba(255,255,255,.4)' }}>Loading…</div>
+            )}
           </div>
 
           {/* Contact */}
@@ -103,7 +115,7 @@ export default function Footer({ navigate }) {
               color:'#10B981', fontWeight:800, letterSpacing:.3,
               fontFamily:"'Cormorant Garamond',serif", fontSize:15,
             }}>
-              Subhoneel
+              Aditya
             </span>
             · Built using React + Vite
           </span>
